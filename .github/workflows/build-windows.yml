@@ -18,22 +18,31 @@ jobs:
           install: >-
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-pkg-config
             mingw-w64-ucrt-x86_64-libusb
 
       - name: Build
         shell: msys2 {0}
         run: |
-          ls -la
-          if [ -f Makefile ]; then
+          export PATH="/ucrt64/bin:/usr/bin:$PATH"
+          cat Makefile
+          if command -v make >/dev/null 2>&1; then
             make
+          elif command -v mingw32-make >/dev/null 2>&1; then
+            mingw32-make
           else
-            gcc -O2 *.c -lusb-1.0 -o actions_flash.exe
+            gcc -O2 actions_dump.c -lusb-1.0 -o actions_dump.exe
           fi
+          ls -la
 
       - name: Upload artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: actions-flash-windows
+          if-no-files-found: ignore
           path: |
             *.exe
-            **/actions_flash*.exe
+            **/*.exe
+            payload/**
+            payload_arm/**
